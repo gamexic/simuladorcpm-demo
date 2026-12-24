@@ -1,17 +1,16 @@
-<!-- codex:inicio fuente="AGENTS.md" sha256="8928f051dd4bc539268e5da0a77843add2a06186a708ac216d5448613828f706" fecha="2026-10-25" -->
-<!-- Copia fiel de la fuente de Codex. No editar entre las marcas: la regenera la skill importar-codex-a-claude. Lo exclusivo de Claude va debajo de la marca claude:exclusivo. -->
-# Demo pública de escenarios
+# Demo pública del simulador para ganar concursos
 
-- Esta carpeta es un repositorio independiente del simulador privado.
-- Mantener todos los datos sintéticos y originales. Nunca copiar bases, nombres,
-  capturas, resultados, secretos ni historia del simulador privado.
-- Mantener el runtime estático sin dependencias externas ni peticiones de datos.
-- Explicar siempre las simplificaciones. El PPP es un puntaje ponderado, no una
-  probabilidad de ganar ni una evaluación oficial de la Contraloría.
-- No confundir combinaciones teóricas con equipos viables, ni máximos de un
-  escenario con el óptimo global de una cartera.
+- Esta carpeta es un repositorio independiente de cualquier simulador privado.
+- Mantener todos los datos ficticios y originales. Nunca copiar bases, nombres,
+  capturas, resultados, secretos ni historia de proyectos privados.
+- Mantener el runtime estático, sin dependencias externas ni peticiones de datos.
+- Explicar siempre las simplificaciones. El puntaje del grupo es un promedio
+  ponderado, no una probabilidad de ganar ni una evaluación oficial.
+- No confundir combinaciones en teoría con grupos que sí cumplen, ni el mejor
+  puntaje de un concurso con el óptimo de varios concursos a la vez.
 - Cualquier cambio de algoritmo debe pasar `npm test` y `npm run check`.
-- El portfolio replica solo index.html, styles.css, app.js, data.js, engine.js,
+- La web de Tekapto replica solo index.html, styles.css, app.js, data.js, engine.js,
   worker.js y favicon.svg. Mantener copias idénticas cuando se actualicen juntas.
+- Usar palabras simples en pantalla (equipos, personas, concursos). Sin selectores del
+  sistema: los desplegables usan el diseño propio de la página.
 - Respetar las reglas globales de rama, commit, privacidad y diálogos de UI.
-<!-- codex:fin -->

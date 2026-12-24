@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { choose, overlaps, isReserved, scoreTeam, simulate, createReservation, remainingWorks } from '../engine.js';
-import { FIRMS, PEOPLE, ENTITIES } from '../data.js';
+import { choose, overlaps, isReserved, scoreGroup, simulate, createReservation, remainingProjects } from '../engine.js';
+import { SQUADS, PEOPLE, CONTESTS } from '../data.js';
 
-const firm = { id: 'test', works: 8 };
-const person = (id, roles, score, capacity = [100, 150], experience = 9) => ({ id, name: id, firmId: 'test', roles, score, capacity, experience });
-const entity = {
-  id: 'test-entity', works: 2,
-  visits: [{ start: '2027-01-01', end: '2027-01-05' }, { start: '2027-02-01', end: '2027-02-05' }],
-  requirements: [{ role: 'encargado', count: 1, hours: [40, 60], minExperience: 4 }, { role: 'auditor', count: 2, hours: [40, 60], minExperience: 3 }, { role: 'experto', count: 1, hours: [8, 12], minExperience: 3 }]
+const squad = { id: 'test', projects: 8 };
+const person = (id, roles, score, capacity = [100, 150], experience = 9) => ({ id, name: id, squadId: 'test', roles, score, capacity, experience });
+const contest = {
+  id: 'test-contest', projectsNeeded: 2,
+  stages: [{ start: '2027-01-01', end: '2027-01-05' }, { start: '2027-02-01', end: '2027-02-05' }],
+  requirements: [{ role: 'coordinador', count: 1, hours: [40, 60], minExperience: 4 }, { role: 'analista', count: 2, hours: [40, 60], minExperience: 3 }, { role: 'especialista', count: 1, hours: [8, 12], minExperience: 3 }]
 };
-const people = [person('e1', ['encargado'], 350), person('e2', ['encargado'], 280), person('a1', ['auditor'], 320), person('a2', ['auditor'], 290), person('a3', ['auditor'], 260), person('x1', ['experto'], 999)];
-const run = (overrides = {}) => simulate({ firm, entity, people, target: 300, ...overrides });
+const people = [person('e1', ['coordinador'], 350), person('e2', ['coordinador'], 280), person('a1', ['analista'], 320), person('a2', ['analista'], 290), person('a3', ['analista'], 260), person('x1', ['especialista'], 999)];
+const run = (overrides = {}) => simulate({ squad, contest, people, target: 300, ...overrides });
 
 test('combinaciones sin duplicar permutaciones de un cargo', () => {
   assert.equal(choose(6, 2), 15);
@@ -21,10 +21,10 @@ test('combinaciones sin duplicar permutaciones de un cargo', () => {
   assert.equal(run().feasible, 6);
 });
 
-test('PPP excluye expertos tanto del numerador como del denominador', () => {
-  assert.equal(scoreTeam([{ role: 'encargado', score: 300, hours: [40, 60] }, { role: 'experto', score: 999, hours: [100, 200] }]), 300);
-  assert.equal(scoreTeam([]), 0);
-  assert.equal(scoreTeam([{ role: 'encargado', score: 400, hours: [20, 30] }, { role: 'auditor', score: 200, hours: [40, 60] }]), 800 / 3);
+test('El puntaje excluye a los especialistas tanto del numerador como del denominador', () => {
+  assert.equal(scoreGroup([{ role: 'coordinador', score: 300, hours: [40, 60] }, { role: 'especialista', score: 999, hours: [100, 200] }]), 300);
+  assert.equal(scoreGroup([]), 0);
+  assert.equal(scoreGroup([{ role: 'coordinador', score: 400, hours: [20, 30] }, { role: 'analista', score: 200, hours: [40, 60] }]), 800 / 3);
 });
 
 test('máximo y meta coinciden con un oráculo independiente de seis equipos', () => {
@@ -38,71 +38,71 @@ test('máximo y meta coinciden con un oráculo independiente de seis equipos', (
 
 test('meta inalcanzable conserva el máximo y no fabrica un equipo de meta', () => {
   const result = run({ target: 450 });
-  assert.equal(result.targetTeam, null);
+  assert.equal(result.targetGroup, null);
   assert.equal(result.minimumAtTarget, null);
   assert.equal(result.atTarget, 0);
-  assert.ok(result.maxTeam);
+  assert.ok(result.maxGroup);
 });
 
 test('horas y experiencia filtran personas antes de asignarlas', () => {
-  const result = run({ people: [...people, person('bad-hours', ['encargado'], 500, [39, 150]), person('bad-experience', ['auditor'], 500, [100, 150], 2)] });
+  const result = run({ people: [...people, person('bad-hours', ['coordinador'], 500, [39, 150]), person('bad-experience', ['analista'], 500, [100, 150], 2)] });
   assert.equal(result.feasible, 6);
   assert.ok(result.theoretical > result.feasible);
   assert.equal(result.maximum, run().maximum);
 });
 
 test('una identidad nunca puede ocupar dos cargos', () => {
-  const crossPeople = [person('same', ['encargado', 'auditor'], 400), person('a1', ['auditor'], 300), person('x1', ['experto'], 0)];
+  const crossPeople = [person('same', ['coordinador', 'analista'], 400), person('a1', ['analista'], 300), person('x1', ['especialista'], 0)];
   const result = run({ people: crossPeople });
   assert.equal(result.theoretical, 1);
   assert.equal(result.feasible, 0);
 });
 
-test('insuficiencia de experiencia de sociedad impide equipos', () => {
-  const result = run({ firm: { ...firm, works: 1 } });
+test('si al equipo no le quedan proyectos suficientes, no hay grupos', () => {
+  const result = run({ squad: { ...squad, projects: 1 } });
   assert.equal(result.feasible, 0);
-  assert.match(result.reason, /unidades/);
+  assert.match(result.reason, /proyectos/);
 });
 
-test('reservas impiden cruce de visitas inclusive en fechas límite', () => {
+test('reservas impiden cruce de etapas inclusive en fechas límite', () => {
   assert.equal(overlaps({ start: '2027-01-01', end: '2027-01-05' }, { start: '2027-01-05', end: '2027-01-06' }), true);
-  const reservations = [{ personIds: ['a1'], firmId: firm.id, entityId: 'other', visits: [entity.visits[0]], works: 2 }];
-  assert.equal(isReserved('a1', entity, reservations), true);
+  const reservations = [{ personIds: ['a1'], squadId: squad.id, contestId: 'other', stages: [contest.stages[0]], projects: 2 }];
+  assert.equal(isReserved('a1', contest, reservations), true);
   assert.equal(run({ reservations }).feasible, 2);
-  assert.equal(remainingWorks(firm, reservations), 6);
+  assert.equal(remainingProjects(squad, reservations), 6);
 });
 
 test('personal se reutiliza en fechas posteriores; presupuesto sigue reservado', () => {
-  const reservations = [{ personIds: ['a1'], firmId: firm.id, entityId: 'other', visits: [{ start: '2026-01-01', end: '2026-01-05' }], works: 2 }];
-  assert.equal(isReserved('a1', entity, reservations), false);
+  const reservations = [{ personIds: ['a1'], squadId: squad.id, contestId: 'other', stages: [{ start: '2026-01-01', end: '2026-01-05' }], projects: 2 }];
+  assert.equal(isReserved('a1', contest, reservations), false);
   assert.equal(run({ reservations }).feasible, 6);
-  assert.equal(run({ reservations }).worksLeft, 6);
+  assert.equal(run({ reservations }).projectsLeft, 6);
 });
 
-test('no duplicar una entidad de la misma sociedad', () => {
+test('no duplicar un concurso del mismo equipo', () => {
   const result = run();
-  const reservation = createReservation({ id: 'r1', firm, entity, people, team: result.maxTeam, reservations: [] });
+  const reservation = createReservation({ id: 'r1', squad, contest, people, group: result.maxGroup, reservations: [] });
   assert.equal(run({ reservations: [reservation] }).feasible, 0);
-  assert.throws(() => createReservation({ id: 'r2', firm, entity, people, team: result.maxTeam, reservations: [reservation] }), /ya está reservada/);
+  assert.throws(() => createReservation({ id: 'r2', squad, contest, people, group: result.maxGroup, reservations: [reservation] }), /ya está reservado/);
 });
 
 test('validación de reservas rechaza estado obsoleto y personas ajenas', () => {
   const result = run();
-  const reservations = [{ personIds: [result.maxTeam[0].id], firmId: firm.id, entityId: 'other', visits: [entity.visits[0]], works: 2 }];
-  assert.throws(() => createReservation({ id: 'r1', firm, entity, people, team: result.maxTeam, reservations }), /ya están reservados/);
-  const tampered = structuredClone(result.maxTeam);
+  const reservations = [{ personIds: [result.maxGroup[0].id], squadId: squad.id, contestId: 'other', stages: [contest.stages[0]], projects: 2 }];
+  assert.throws(() => createReservation({ id: 'r1', squad, contest, people, group: result.maxGroup, reservations }), /ya están reservadas/);
+  const tampered = structuredClone(result.maxGroup);
   tampered[0].id = 'outsider';
-  assert.throws(() => createReservation({ id: 'r1', firm, entity, people, team: tampered, reservations: [] }), /no cumple/);
+  assert.throws(() => createReservation({ id: 'r1', squad, contest, people, group: tampered, reservations: [] }), /no cumple/);
 });
 
 test('validación de reservas rechaza duplicación, horas y puntajes alterados', () => {
   const result = run();
-  const duplicate = [...result.maxTeam, result.maxTeam[0]];
-  assert.throws(() => createReservation({ id: 'r1', firm, entity, people, team: duplicate, reservations: [] }), /dos cargos/);
+  const duplicate = [...result.maxGroup, result.maxGroup[0]];
+  assert.throws(() => createReservation({ id: 'r1', squad, contest, people, group: duplicate, reservations: [] }), /dos cargos/);
   for (const property of ['hours', 'score']) {
-    const tampered = structuredClone(result.maxTeam);
+    const tampered = structuredClone(result.maxGroup);
     tampered[0][property] = property === 'hours' ? [1000, 1000] : 999;
-    assert.throws(() => createReservation({ id: 'r1', firm, entity, people, team: tampered, reservations: [] }), /no cumple/);
+    assert.throws(() => createReservation({ id: 'r1', squad, contest, people, group: tampered, reservations: [] }), /no cumple/);
   }
 });
 
@@ -111,24 +111,24 @@ test('validación de meta numérica', () => {
 });
 
 test('todos los escenarios originales son deterministas, viables y pequeños', () => {
-  for (const firm of FIRMS) for (const entity of ENTITIES) {
-    const result = simulate({ firm, entity, people: PEOPLE });
-    assert.ok(result.feasible > 0, `${firm.id}/${entity.id} viable`);
+  for (const squad of SQUADS) for (const contest of CONTESTS) {
+    const result = simulate({ squad, contest, people: PEOPLE });
+    assert.ok(result.feasible > 0, `${squad.id}/${contest.id} viable`);
     assert.ok(result.theoretical < 10000, 'conjunto público acotado');
     assert.ok(result.maximum > 300 && result.maximum < 500);
     assert.ok(result.minimumAtTarget >= 300);
-    assert.deepEqual(result.maxTeam, simulate({ firm, entity, people: PEOPLE }).maxTeam);
-    assert.equal(new Set(result.maxTeam.map(p => p.id)).size, result.maxTeam.length);
-    createReservation({ id: 'r1', firm, entity, people: PEOPLE, team: result.maxTeam, reservations: [] });
+    assert.deepEqual(result.maxGroup, simulate({ squad, contest, people: PEOPLE }).maxGroup);
+    assert.equal(new Set(result.maxGroup.map(p => p.id)).size, result.maxGroup.length);
+    createReservation({ id: 'r1', squad, contest, people: PEOPLE, group: result.maxGroup, reservations: [] });
   }
 });
 
 test('reserva y liberación restablecen el escenario original', () => {
-  const original = simulate({ firm: FIRMS[0], entity: ENTITIES[0], people: PEOPLE });
-  const reservation = createReservation({ id: 'r1', firm: FIRMS[0], entity: ENTITIES[0], people: PEOPLE, team: original.maxTeam, reservations: [] });
-  const next = simulate({ firm: FIRMS[0], entity: ENTITIES[1], people: PEOPLE, reservations: [reservation] });
-  const unreserved = simulate({ firm: FIRMS[0], entity: ENTITIES[1], people: PEOPLE });
+  const original = simulate({ squad: SQUADS[0], contest: CONTESTS[0], people: PEOPLE });
+  const reservation = createReservation({ id: 'r1', squad: SQUADS[0], contest: CONTESTS[0], people: PEOPLE, group: original.maxGroup, reservations: [] });
+  const next = simulate({ squad: SQUADS[0], contest: CONTESTS[1], people: PEOPLE, reservations: [reservation] });
+  const unreserved = simulate({ squad: SQUADS[0], contest: CONTESTS[1], people: PEOPLE });
   assert.ok(next.feasible < unreserved.feasible);
-  assert.equal(next.worksLeft, FIRMS[0].works - ENTITIES[0].works);
-  assert.equal(simulate({ firm: FIRMS[0], entity: ENTITIES[0], people: PEOPLE, reservations: [] }).maximum, original.maximum);
+  assert.equal(next.projectsLeft, SQUADS[0].projects - CONTESTS[0].projectsNeeded);
+  assert.equal(simulate({ squad: SQUADS[0], contest: CONTESTS[0], people: PEOPLE, reservations: [] }).maximum, original.maximum);
 });

@@ -1,4 +1,4 @@
-/** Exact enumeration of small synthetic pools. No official procurement rules implied. */
+/** Búsqueda exacta sobre grupos pequeños de personas ficticias. Es un modelo didáctico, sin reglas oficiales. */
 export function choose(n, k) {
   if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || n < k) return 0;
   let value = 1;
@@ -10,17 +10,17 @@ export function overlaps(a, b) {
   return a.start <= b.end && b.start <= a.end;
 }
 
-export function isReserved(personId, entity, reservations) {
+export function isReserved(personId, contest, reservations) {
   return reservations.some(reservation => reservation.personIds.includes(personId)
-    && reservation.visits.some(a => entity.visits.some(b => overlaps(a, b))));
+    && reservation.stages.some(a => contest.stages.some(b => overlaps(a, b))));
 }
 
-export function remainingWorks(firm, reservations) {
-  return firm.works - reservations.filter(r => r.firmId === firm.id).reduce((sum, r) => sum + r.works, 0);
+export function remainingProjects(squad, reservations) {
+  return squad.projects - reservations.filter(r => r.squadId === squad.id).reduce((sum, r) => sum + r.projects, 0);
 }
 
-export function scoreTeam(team) {
-  const scoring = team.filter(member => member.role !== 'experto');
+export function scoreGroup(group) {
+  const scoring = group.filter(member => member.role !== 'especialista');
   const hours = scoring.reduce((sum, member) => sum + member.hours.reduce((a, b) => a + b, 0), 0);
   const weighted = scoring.reduce((sum, member) => sum + member.score * member.hours.reduce((a, b) => a + b, 0), 0);
   return hours ? weighted / hours : 0;
@@ -33,86 +33,86 @@ function* combinations(items, count, start = 0, prefix = []) {
   }
 }
 
-function teamKey(team) { return team.map(member => `${member.role}:${member.id}`).join('|'); }
+function groupKey(group) { return group.map(member => `${member.role}:${member.id}`).join('|'); }
 
-export function simulate({ firm, entity, people, reservations = [], target = 300 }) {
+export function simulate({ squad, contest, people, reservations = [], target = 300 }) {
   const started = performance.now();
   if (!Number.isFinite(target) || target < 0 || target > 500) throw new Error('La meta debe estar entre 0 y 500.');
-  const firmPeople = people.filter(person => person.firmId === firm.id);
-  const theoretical = entity.requirements.reduce((n, req) => n * choose(firmPeople.filter(p => p.roles.includes(req.role)).length, req.count), 1);
-  const worksLeft = remainingWorks(firm, reservations);
-  const alreadyReserved = reservations.some(r => r.firmId === firm.id && r.entityId === entity.id);
-  const pools = entity.requirements.map(req => ({ ...req, candidates: firmPeople.filter(p =>
+  const squadPeople = people.filter(person => person.squadId === squad.id);
+  const theoretical = contest.requirements.reduce((n, req) => n * choose(squadPeople.filter(p => p.roles.includes(req.role)).length, req.count), 1);
+  const projectsLeft = remainingProjects(squad, reservations);
+  const alreadyReserved = reservations.some(r => r.squadId === squad.id && r.contestId === contest.id);
+  const pools = contest.requirements.map(req => ({ ...req, candidates: squadPeople.filter(p =>
     p.roles.includes(req.role) && p.experience >= req.minExperience
-    && req.hours.every((hours, visit) => p.capacity[visit] >= hours)
-    && !isReserved(p.id, entity, reservations)
+    && req.hours.every((hours, stage) => p.capacity[stage] >= hours)
+    && !isReserved(p.id, contest, reservations)
   ) }));
   let feasible = 0;
   let atTarget = 0;
-  let maxTeam = null;
-  let targetTeam = null;
+  let maxGroup = null;
+  let targetGroup = null;
   let maximum = -Infinity;
   let minimumAtTarget = Infinity;
   const histogram = Array.from({ length: 12 }, (_, index) => ({ start: 180 + index * 20, count: 0 }));
 
   function visit(poolIndex, selected, usedIds) {
     if (poolIndex === pools.length) {
-      const score = scoreTeam(selected);
+      const score = scoreGroup(selected);
       feasible += 1;
       const bucket = Math.max(0, Math.min(histogram.length - 1, Math.floor((score - 180) / 20)));
       histogram[bucket].count += 1;
-      if (score > maximum + 1e-9 || (Math.abs(score - maximum) < 1e-9 && teamKey(selected) < teamKey(maxTeam))) {
+      if (score > maximum + 1e-9 || (Math.abs(score - maximum) < 1e-9 && groupKey(selected) < groupKey(maxGroup))) {
         maximum = score;
-        maxTeam = selected;
+        maxGroup = selected;
       }
       if (score + 1e-9 >= target) {
         atTarget += 1;
-        if (score < minimumAtTarget - 1e-9 || (Math.abs(score - minimumAtTarget) < 1e-9 && teamKey(selected) < teamKey(targetTeam))) {
+        if (score < minimumAtTarget - 1e-9 || (Math.abs(score - minimumAtTarget) < 1e-9 && groupKey(selected) < groupKey(targetGroup))) {
           minimumAtTarget = score;
-          targetTeam = selected;
+          targetGroup = selected;
         }
       }
       return;
     }
     const req = pools[poolIndex];
     for (const members of combinations(req.candidates.filter(person => !usedIds.has(person.id)), req.count)) {
-      const nextTeam = members.map(person => ({ id: person.id, name: person.name, role: req.role, hours: req.hours, score: person.score, experience: person.experience }));
-      visit(poolIndex + 1, [...selected, ...nextTeam], new Set([...usedIds, ...members.map(person => person.id)]));
+      const nextGroup = members.map(person => ({ id: person.id, name: person.name, role: req.role, hours: req.hours, score: person.score, experience: person.experience }));
+      visit(poolIndex + 1, [...selected, ...nextGroup], new Set([...usedIds, ...members.map(person => person.id)]));
     }
   }
 
-  if (!alreadyReserved && worksLeft >= entity.works) visit(0, [], new Set());
-  const reason = alreadyReserved ? 'Esta sociedad ya tiene un equipo reservado para esta entidad.'
-    : worksLeft < entity.works ? `Se necesitan ${entity.works} unidades de experiencia; quedan ${worksLeft}.`
-    : !feasible ? 'No hay suficientes perfiles disponibles que cumplan cargos, horas y experiencia.' : null;
+  if (!alreadyReserved && projectsLeft >= contest.projectsNeeded) visit(0, [], new Set());
+  const reason = alreadyReserved ? 'Este equipo ya tiene un grupo reservado para este concurso.'
+    : projectsLeft < contest.projectsNeeded ? `Este concurso pide mostrar ${contest.projectsNeeded} proyectos; al equipo le quedan ${projectsLeft}.`
+    : !feasible ? 'No hay suficientes personas disponibles que cumplan cargo, horas y experiencia.' : null;
   return {
-    firmId: firm.id, entityId: entity.id, target, theoretical, feasible, atTarget,
-    maximum: maxTeam ? maximum : null, minimumAtTarget: targetTeam ? minimumAtTarget : null,
-    maxTeam, targetTeam, histogram, worksLeft, reason,
+    squadId: squad.id, contestId: contest.id, target, theoretical, feasible, atTarget,
+    maximum: maxGroup ? maximum : null, minimumAtTarget: targetGroup ? minimumAtTarget : null,
+    maxGroup, targetGroup, histogram, projectsLeft, reason,
     eligibleByRole: pools.map(p => ({ role: p.role, available: p.candidates.length, required: p.count })),
     elapsedMs: performance.now() - started
   };
 }
 
-export function createReservation({ id, firm, entity, team, reservations, people }) {
-  if (!team?.length) throw new Error('Primero calcula un equipo válido.');
-  // Validate from the current state, never trust a stale rendered result.
-  if (reservations.some(r => r.firmId === firm.id && r.entityId === entity.id)) throw new Error('Esta entidad ya está reservada para la sociedad.');
-  if (remainingWorks(firm, reservations) < entity.works) throw new Error('No quedan suficientes unidades de experiencia.');
-  const selectedIds = team.map(p => p.id);
+export function createReservation({ id, squad, contest, group, reservations, people }) {
+  if (!group?.length) throw new Error('Primero calcula un grupo válido.');
+  // Se valida con el estado actual: nunca se confía en un resultado que ya quedó viejo en pantalla.
+  if (reservations.some(r => r.squadId === squad.id && r.contestId === contest.id)) throw new Error('Este concurso ya está reservado para el equipo.');
+  if (remainingProjects(squad, reservations) < contest.projectsNeeded) throw new Error('No quedan proyectos suficientes para mostrar.');
+  const selectedIds = group.map(p => p.id);
   if (new Set(selectedIds).size !== selectedIds.length) throw new Error('Una persona no puede ocupar dos cargos.');
-  if (selectedIds.some(personId => isReserved(personId, entity, reservations))) throw new Error('El equipo contiene perfiles que ya están reservados.');
-  for (const req of entity.requirements) {
-    const members = team.filter(member => member.role === req.role);
+  if (selectedIds.some(personId => isReserved(personId, contest, reservations))) throw new Error('El grupo contiene personas que ya están reservadas.');
+  for (const req of contest.requirements) {
+    const members = group.filter(member => member.role === req.role);
     if (members.length !== req.count) throw new Error('La cantidad por cargo no es válida.');
     for (const member of members) {
-      const person = people.find(p => p.id === member.id && p.firmId === firm.id);
+      const person = people.find(p => p.id === member.id && p.squadId === squad.id);
       if (!person || !person.roles.includes(req.role) || person.experience < req.minExperience
-        || req.hours.some((hours, visit) => person.capacity[visit] < hours)
-        || req.hours.some((hours, visit) => member.hours[visit] !== hours)
-        || member.score !== person.score) throw new Error('El perfil no cumple los requisitos del escenario.');
+        || req.hours.some((hours, stage) => person.capacity[stage] < hours)
+        || req.hours.some((hours, stage) => member.hours[stage] !== hours)
+        || member.score !== person.score) throw new Error('La persona no cumple los requisitos del concurso.');
     }
   }
-  if (team.length !== entity.requirements.reduce((sum, req) => sum + req.count, 0)) throw new Error('El equipo incluye cargos adicionales.');
-  return { id, firmId: firm.id, entityId: entity.id, personIds: selectedIds, visits: entity.visits, works: entity.works, score: scoreTeam(team) };
+  if (group.length !== contest.requirements.reduce((sum, req) => sum + req.count, 0)) throw new Error('El grupo incluye cargos adicionales.');
+  return { id, squadId: squad.id, contestId: contest.id, personIds: selectedIds, stages: contest.stages, projects: contest.projectsNeeded, score: scoreGroup(group) };
 }

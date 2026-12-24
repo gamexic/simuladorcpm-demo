@@ -1,20 +1,19 @@
-# Privacidad del simulador de escenarios
+# Privacidad del simulador para ganar concursos
 
-Esta aplicación utiliza exclusivamente información sintética original. No contiene
-nombres reales de personas, sociedades o entidades del proyecto privado, ni
-copias o muestras de sus bases de datos.
+Esta aplicación usa solo información ficticia escrita desde cero. No contiene nombres
+reales de personas, empresas o concursos, ni copias o muestras de bases de datos.
 
-No hay cuentas ni formularios de subida de archivos. Las selecciones y reservas
-permanecen en la memoria de la pestaña y desaparecen al recargarla. La aplicación
-no utiliza cookies, almacenamiento local, servicios de analítica ni peticiones a
-una API. Los cálculos se realizan en el navegador.
+No hay cuentas ni formularios para subir archivos. Lo que eliges y reservas queda en la
+memoria de la pestaña y desaparece al recargarla. La aplicación no usa cookies,
+almacenamiento local, analítica ni peticiones a una API. Todos los cálculos se hacen
+en tu navegador.
 
-La descarga JSON contiene la entidad ficticia, los requisitos, las reservas y los
-resultados sintéticos. El usuario decide dónde conservarla.
+El archivo JSON que puedes descargar contiene el concurso ficticio, sus requisitos, las
+reservas y los resultados de ejemplo. Tú decides dónde guardarlo.
 
-Como en cualquier sitio web, el proveedor de alojamiento puede registrar las
-peticiones habituales de archivos, por ejemplo dirección IP, fecha y navegador.
-Los enlaces al sitio de Frank Alayza abren otra página con sus propias condiciones.
+Como en cualquier sitio web, el proveedor de alojamiento puede guardar las peticiones
+normales de archivos, por ejemplo la dirección IP, la fecha y el navegador. El enlace a
+Tekapto abre otra página con sus propias condiciones.
 
-La demostración no está destinada a introducir datos confidenciales ni a preparar
-ofertas reales. Sus reglas son ilustrativas y no tienen validez oficial.
+La demo no sirve para escribir datos confidenciales ni para preparar propuestas reales.
+Sus reglas son de ejemplo y no tienen validez oficial.

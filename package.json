@@ -1,9 +1,9 @@
 {
   "name": "simuladorcpm-demo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Demo educativa de asignación de equipos y comparación de escenarios con datos sintéticos.",
+  "description": "Demo para armar grupos, comparar puntajes y reservar personas para concursos, con datos ficticios.",
   "scripts": {
     "start": "python3 -m http.server 4173 --bind 127.0.0.1",
     "test": "node --test tests/*.test.js",
