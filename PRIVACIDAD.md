@@ -16,4 +16,4 @@ normales de archivos, por ejemplo la dirección IP, la fecha y el navegador. El 
 Tekapto abre otra página con sus propias condiciones.
 
 La demo no sirve para escribir datos confidenciales ni para preparar propuestas reales.
-Sus reglas son de ejemplo y no tienen validez oficial.
+Sus reglas son de ejemplo y no son de ningún concurso real.

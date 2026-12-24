@@ -1,4 +1,4 @@
-/** Búsqueda exacta sobre grupos pequeños de personas ficticias. Es un modelo didáctico, sin reglas oficiales. */
+/** Revisa todos los grupos posibles de un conjunto pequeño de personas inventadas. Es un ejemplo, sin reglas reales. */
 export function choose(n, k) {
   if (!Number.isInteger(n) || !Number.isInteger(k) || k < 0 || n < k) return 0;
   let value = 1;

@@ -187,7 +187,7 @@ function renderResults() {
     const squad = squadById(result.squadId);
     const heading = `<div class="card-heading"><div class="team-brand"><span class="team-monogram" aria-hidden="true">${squad.shortName[0]}</span><h3 class="team-name">${esc(squad.name)}</h3></div><span class="card-badge">Ficticio</span></div>`;
     if (!result.maxGroup) {
-      return `<article class="result-card panel ${squad.color}" style="--n:${n}" aria-label="Resultado de ${esc(squad.name)}">${heading}<div class="empty-result"><strong>No se puede armar un grupo</strong><p>${esc(result.reason)}</p></div><div class="count-row"><div><strong>${integer(result.theoretical)}</strong><span>combinaciones en teoría</span></div><div><strong>0</strong><span>grupos que sí cumplen</span></div></div><ul class="eligibility-list">${result.eligibleByRole.map(req => `<li>${ROLE_LABELS[req.role]}: ${req.available} disponibles de ${req.required} necesarios</li>`).join('')}</ul></article>`;
+      return `<article class="result-card panel ${squad.color}" style="--n:${n}" aria-label="Resultado de ${esc(squad.name)}">${heading}<div class="empty-result"><strong>No se puede armar un grupo</strong><p>${esc(result.reason)}</p></div><div class="count-row"><div><strong>${integer(result.theoretical)}</strong><span>combinaciones posibles</span></div><div><strong>0</strong><span>grupos que sí cumplen</span></div></div><ul class="eligibility-list">${result.eligibleByRole.map(req => `<li>${ROLE_LABELS[req.role]}: ${req.available} disponibles de ${req.required} necesarios</li>`).join('')}</ul></article>`;
     }
     const group = selectedGroup(result);
     const score = selectedScore(result);
@@ -197,7 +197,7 @@ function renderResults() {
       : `El más alto entre ${integer(result.feasible)} grupos que sí cumplen`;
     return `<article class="result-card panel ${squad.color}" style="--n:${n}" aria-label="Resultado de ${esc(squad.name)}">${heading}
       <div class="score-block"><p class="score-label">${reached ? 'Puntaje más bajo que llega a la meta' : 'Mejor puntaje disponible'}</p><div class="score"><strong class="score-num" data-squad="${squad.id}" data-to="${score}">${decimal(score)}</strong><span>puntos</span></div><p class="score-annotation">${annotation}</p>${reached ? `<p class="score-baseline">El mejor puntaje posible sería ${decimal(result.maximum)}</p>` : ''}</div>
-      <div class="count-row"><div><strong>${integer(result.theoretical)}</strong><span>combinaciones en teoría</span></div><div><strong>${integer(result.feasible)}</strong><span>grupos que sí cumplen</span></div></div>
+      <div class="count-row"><div><strong>${integer(result.theoretical)}</strong><span>combinaciones posibles</span></div><div><strong>${integer(result.feasible)}</strong><span>grupos que sí cumplen</span></div></div>
       <div><div class="block-title"><h4>Grupo propuesto</h4><span>Horas de las 2 etapas</span></div>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Grupo de ${esc(squad.name)}"><table class="team-table"><thead><tr><th scope="col">Cargo y persona</th><th scope="col">Horas</th><th scope="col">Puntaje</th></tr></thead><tbody>${group.map(member => `<tr><td>${ROLE_LABELS[member.role]} <span class="profile-id">· ${esc(member.name.replace('Persona ', 'P'))}</span></td><td>${member.hours.reduce((sum, h) => sum + h, 0)}</td><td>${member.role === 'especialista' ? '<span class="muted">No suma</span>' : `<span class="score-cell">${member.score}<span class="bar"><i style="--w:${member.score / 500}"></i></span></span>`}</td></tr>`).join('')}</tbody></table></div></div>
       <button type="button" class="button secondary reserve-button" data-reserve="${squad.id}" ${!state.valid || state.busy ? 'disabled' : ''}>Reservar este grupo <span aria-hidden="true">+</span></button>
@@ -412,7 +412,7 @@ $('#export-button').addEventListener('click', () => {
   if (!state.valid || state.busy) return;
   const report = {
     title: 'Simulador para ganar concursos — datos ficticios', version: '2.0.0', generatedAt: new Date().toISOString(),
-    notice: 'Datos 100% ficticios. Modelo didáctico simplificado, sin validez oficial ni probabilidad de ganar.',
+    notice: 'Datos 100% inventados. Es un ejemplo simple: no es una evaluación real ni la probabilidad de ganar.',
     formula: 'puntaje del grupo = suma(puntaje × horas) / suma(horas); los especialistas quedan fuera de ambas sumas.',
     mode: getMode(), contest: getContest(), reservations: state.reservations,
     results: state.results.map(result => ({ ...result, selectedGroup: selectedGroup(result) }))

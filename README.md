@@ -44,7 +44,7 @@ necesitan HTTP: no abrir el HTML con `file://`.
   Los especialistas son necesarios, pero no entran en ninguna de las dos sumas.
 - «El mejor grupo» busca el puntaje más alto. «Llegar a una meta» busca el grupo de
   menor puntaje que todavía llega a la meta; si no hay ninguno, muestra el mejor.
-- «Combinaciones en teoría» es el producto de las combinaciones por cargo, antes de
+- «Combinaciones posibles» es el producto de las combinaciones por cargo, antes de
   revisar disponibilidad, experiencia y personas repetidas. No son grupos que cumplen
   ni probabilidades. Los especialistas pueden dar varios grupos con el mismo puntaje.
 - El motor revisa todas las combinaciones que cumplen del conjunto de ejemplo, sin
@@ -52,18 +52,18 @@ necesitan HTTP: no abrir el HTML con `file://`.
   en empates. Corre en un Web Worker, con alternativa en el hilo principal si el
   navegador no admite workers de módulo.
 - Una reserva bloquea a las personas en cualquier concurso que tenga alguna etapa
-  encimada. Es una aproximación prudente, sin calendario por día.
+  encimada. Es una aproximación sencilla, sin calendario por día.
 - Los proyectos para mostrar son un cupo de ejemplo: cada reserva gasta los que pide
   el concurso. No significa que la experiencia real se gaste.
 - Reservar de uno en uno no optimiza todos los concursos a la vez.
-- No se modelan reglas oficiales, documentos, reemplazos de personas, alianzas ni
+- No se modelan reglas reales, documentos, reemplazos de personas, alianzas ni
   propuesta económica. El puntaje no es una probabilidad de ganar ni una evaluación
-  oficial.
+  real.
 
 ## Archivos
 
 - `data.js`: equipos, personas y concursos ficticios, con sus requisitos visibles.
-- `engine.js`: búsqueda exacta, validación de reservas y cálculo del puntaje.
+- `engine.js`: revisa todos los grupos posibles, valida reservas y calcula el puntaje.
 - `worker.js`: ejecuta el motor fuera del hilo de la interfaz.
 - `app.js`: interacción, selector propio, reservas en memoria y descarga del escenario.
 - `index.html`, `styles.css`, `favicon.svg`: presentación accesible y adaptable, con
